@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSI FLORS: Caso Electrón</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Iconos Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Librería QR Code -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Fuente Google -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        h1, h2, h3, .digital-font { font-family: 'Orbitron', sans-serif; }
+        
+        .fade-in { animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Slider personalizado */
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 20px; width: 20px; border-radius: 50%; background: #4ade80; cursor: pointer; margin-top: -8px; box-shadow: 0 0 10px #4ade80; }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 4px; background: #4b5563; border-radius: 2px; }
+        
+        /* Animación Login */
+        .scan-line { width: 100%; height: 2px; background: #4ade80; position: absolute; animation: scan 3s linear infinite; box-shadow: 0 0 10px #4ade80; }
+        @keyframes scan { 0% { top: 0%; opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
+        
+        canvas { touch-action: none; }
+
+        /* Efecto de onda de audio */
+        .audio-wave { display: flex; align-items: center; gap: 2px; height: 20px; }
+        .bar { width: 3px; background: #4ade80; animation: sound 0ms -800ms linear infinite alternate; height: 100%; }
+        .animate-sound .bar { animation-duration: 400ms; }
+        @keyframes sound { 0% { opacity: .35; height: 3px; } 100% { opacity: 1; height: 20px; } }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-200 min-h-screen flex flex-col overflow-hidden">
+
+    <!-- PANTALLA LOGIN -->
+    <div id="login-screen" class="fixed inset-0 z-[100] bg-slate-950 flex flex-col items-center justify-center p-4">
+        <div class="scan-line"></div>
+        <div class="max-w-md w-full bg-slate-900 border-2 border-green-500/50 rounded-xl p-8 shadow-[0_0_50px_rgba(34,197,94,0.1)] text-center relative overflow-hidden">
+            <div class="mb-6">
+                <i data-lucide="shield-check" class="w-16 h-16 text-green-500 mx-auto mb-4"></i>
+                <h1 class="text-3xl font-bold text-green-400 tracking-widest mb-1">CSI FLORS</h1>
+                <p class="text-xs text-slate-500 uppercase tracking-[0.3em]">Acceso Restringido // Nivel 3</p>
+                <p class="text-[10px] text-green-800 mt-2 font-mono opacity-70">Idea original de Miquel Flexas</p>
+            </div>
+            <div class="space-y-4 text-left">
+                <div>
+                    <label class="block text-xs text-green-600 font-bold mb-1 uppercase">Identificación del Agente</label>
+                    <input type="text" id="agent-name-input" placeholder="Introduce tu nombre..." class="w-full bg-slate-950 border border-green-800 rounded p-3 text-green-400 focus:outline-none focus:border-green-400 font-mono placeholder-green-900/50 transition-colors">
+                </div>
+                <button onclick="startMission()" class="w-full bg-green-600 hover:bg-green-500 text-black font-bold py-3 rounded transition-all flex items-center justify-center gap-2 shadow-lg shadow-green-900/50 group">
+                    INICIAR MISIÓN <i data-lucide="chevron-right" class="w-5 h-5 group-hover:translate-x-1 transition-transform"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NAVBAR -->
+    <nav class="bg-slate-950 border-b border-slate-800 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="bg-green-600/20 p-2 rounded border border-green-500/30 text-green-400">
+                    <i data-lucide="microscope" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold text-green-400 tracking-wider">CSI FLORS</h1>
+                    <div class="flex items-center gap-2 text-xs text-slate-500">
+                        <span class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
+                        Agente: <span id="nav-agent-name" class="font-mono text-slate-300">NO_AUTH</span>
+                    </div>
+                </div>
+            </div>
+            <div class="hidden md:flex gap-1 bg-slate-900 p-1 rounded-lg border border-slate-800">
+                <button onclick="switchTab('history')" id="btn-history" class="px-4 py-2 rounded text-xs font-bold uppercase transition-all hover:text-green-400 tracking-wide">Archivo</button>
+                <button onclick="switchTab('intro')" id="btn-intro" class="px-4 py-2 rounded text-xs font-bold uppercase transition-all hover:text-green-400 tracking-wide">Esquemas</button>
+                <button onclick="switchTab('lab')" id="btn-lab" class="px-4 py-2 rounded text-xs font-bold uppercase bg-green-600 text-white shadow-lg shadow-green-900/50 tracking-wide">Laboratorio</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- MAIN -->
+    <main class="flex-grow max-w-7xl mx-auto w-full p-4 md:p-6 overflow-y-auto">
+
+        <!-- TAB 1: HISTORIA (CON ENLACE) -->
+        <div id="tab-history" class="fade-in hidden">
+            <div class="grid md:grid-cols-12 gap-8">
+                <div class="md:col-span-8">
+                    <h2 class="text-3xl text-white mb-2 border-l-4 border-amber-500 pl-4">Expediente: La Naturaleza de la Luz</h2>
+                    
+                    <!-- ENLACE AL VÍDEO -->
+                    <div class="mb-6 pl-5">
+                        <a href="https://www.youtube.com/watch?v=n1oQrGWVenw" target="_blank" class="inline-flex items-center gap-2 text-xs font-mono text-green-400 hover:text-green-300 transition-colors opacity-80 hover:opacity-100 group">
+                            <i data-lucide="film" class="w-4 h-4 text-green-500"></i>
+                            <span class="underline decoration-green-500/30 group-hover:decoration-green-400">Acceder a grabación histórica (Enlace Externo)</span>
+                            <i data-lucide="external-link" class="w-3 h-3"></i>
+                        </a>
+                    </div>
+
+                    <div class="bg-slate-800 rounded-xl p-6 mb-6 border border-slate-700 shadow-xl">
+                        <p class="text-lg text-slate-300 leading-relaxed mb-6">
+                            <strong class="text-amber-400">Año 1890.</strong> La electricidad es el gran misterio del siglo. En los laboratorios de Europa, una extraña luz verde aparece en los tubos de vacío. La comunidad científica está dividida.
+                        </p>
+                        <div class="grid md:grid-cols-2 gap-4">
+                            <div class="bg-slate-900 p-4 rounded-lg border-l-2 border-red-500">
+                                <h4 class="text-red-400 font-bold text-sm uppercase mb-2"><i data-lucide="radio-tower" class="w-4 h-4 inline"></i> Hipótesis Alemana</h4>
+                                <p class="text-sm text-slate-400 italic">"Los rayos catódicos son ONDAS. No tienen masa y viajan por el éter."</p>
+                            </div>
+                            <div class="bg-slate-900 p-4 rounded-lg border-l-2 border-green-500">
+                                <h4 class="text-green-400 font-bold text-sm uppercase mb-2"><i data-lucide="target" class="w-4 h-4 inline"></i> Hipótesis Británica</h4>
+                                <p class="text-sm text-slate-400 italic">"Son CORPÚSCULOS (balas). Tienen masa y viajan como proyectiles."</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="md:col-span-4 bg-slate-900 rounded-xl border border-slate-700 p-6 flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-sm font-bold text-green-500 uppercase tracking-widest mb-4 border-b border-slate-800 pb-2">Protocolo de Investigación</h3>
+                        <ul class="space-y-4">
+                            <li class="flex items-center gap-3 text-sm text-slate-400"><span class="text-green-500 font-mono">01.</span> Análisis de Trayectoria (Inercia).</li>
+                            <li class="flex items-center gap-3 text-sm text-slate-400"><span class="text-green-500 font-mono">02.</span> Análisis de Carga (Coulomb).</li>
+                            <li class="flex items-center gap-3 text-sm text-slate-400"><span class="text-green-500 font-mono">03.</span> Análisis de Masa (Momento).</li>
+                        </ul>
+                    </div>
+                    <button onclick="switchTab('intro')" class="w-full mt-8 bg-slate-800 hover:bg-blue-600 hover:text-white text-slate-300 font-bold py-3 rounded transition-all border border-slate-700 flex items-center justify-center gap-2">
+                        Ver Esquemas <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: INTRO (CON AUDIO) -->
+        <div id="tab-intro" class="fade-in hidden">
+            <div class="text-center mb-6">
+                <h2 class="text-2xl font-bold text-white">Anatomía del Experimento</h2>
+                <p class="text-slate-400 text-sm">Familiarízate con el instrumento antes de operarlo.</p>
+            </div>
+            <div class="grid md:grid-cols-12 gap-6 items-center">
+                <div class="md:col-span-8 bg-slate-800 rounded-xl p-6 border border-slate-700 relative">
+                     <svg viewBox="0 0 600 250" class="w-full h-auto">
+                        <path d="M50,125 L550,125 Q580,125 580,175 Q580,225 550,225 L50,225 Q20,225 20,175 Q20,125 50,125" fill="none" stroke="#94a3b8" stroke-width="3" />
+                        <!-- Cátodo -->
+                        <rect x="40" y="135" width="15" height="80" fill="#ef4444" />
+                        <text x="35" y="240" fill="#ef4444" font-family="Orbitron" font-size="12" font-weight="bold">CÁTODO ROJO (-)</text>
+                        <!-- Ánodo -->
+                        <rect x="500" y="125" width="15" height="100" fill="#3b82f6" />
+                        <rect x="500" y="165" width="15" height="20" fill="#1e293b" /> 
+                        <text x="490" y="240" fill="#3b82f6" font-family="Orbitron" font-size="12" font-weight="bold">ÁNODO AZUL (+)</text>
+                        <!-- Etiquetas -->
+                        <text x="300" y="180" fill="#fff" opacity="0.1" font-size="24" text-anchor="middle">VACÍO</text>
+                     </svg>
+                </div>
+                <div class="md:col-span-4 bg-slate-900 rounded-xl border border-slate-700 p-6 flex flex-col justify-center gap-6">
+                    <div>
+                        <h3 class="text-green-400 font-bold uppercase text-xs mb-2">Audio Guía</h3>
+                        <p class="text-slate-400 text-sm">Escucha la descripción técnica. Presta atención a los polos.</p>
+                    </div>
+                    <div class="bg-black rounded-lg p-4 border border-slate-800">
+                        <div class="flex justify-between items-center mb-4">
+                            <div id="audio-visualizer" class="audio-wave opacity-50">
+                                <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                            </div>
+                            <span id="audio-status" class="text-[10px] text-slate-500 font-mono">STANDBY</span>
+                        </div>
+                        <button id="btn-play-audio" onclick="toggleBriefing()" class="w-full bg-green-600 hover:bg-green-500 text-black font-bold py-3 rounded flex items-center justify-center gap-2 transition-all">
+                            <i data-lucide="volume-2" class="w-5 h-5"></i> ESCUCHAR
+                        </button>
+                    </div>
+                    <button onclick="switchTab('lab')" class="w-full bg-slate-800 hover:bg-slate-700 text-white py-3 rounded font-bold border border-slate-600 transition-colors">
+                        Ir al Laboratorio
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: LAB -->
+        <div id="tab-lab" class="fade-in hidden h-full flex flex-col">
+            <div class="grid lg:grid-cols-4 gap-4 flex-grow">
+                <div class="lg:col-span-1 bg-slate-950 rounded-xl border border-slate-800 p-4 flex flex-col gap-4">
+                    <div class="border-b border-slate-800 pb-4">
+                        <button id="btn-power" onclick="togglePower()" class="w-full py-4 rounded-lg font-bold bg-slate-800 text-slate-400 hover:bg-slate-700 border-2 border-transparent transition-all shadow-inner flex items-center justify-center gap-2">
+                            <i data-lucide="power" class="w-5 h-5"></i> <span>ENCENDER</span>
+                        </button>
+                    </div>
+                    <div class="space-y-2">
+                        <p class="text-[10px] text-slate-500 uppercase font-bold">Selector</p>
+                        <button onclick="setPhase(1)" id="btn-phase-1" class="lab-btn w-full p-3 rounded text-left text-xs transition-all border border-slate-700 bg-slate-900 hover:border-green-500/50 flex justify-between items-center">
+                            <span>1. Emisión Simple</span> <i id="check-1" data-lucide="check" class="w-4 h-4 text-green-500 opacity-0"></i>
+                        </button>
+                        <button onclick="setPhase(2)" id="btn-phase-2" class="lab-btn w-full p-3 rounded text-left text-xs transition-all border border-slate-700 bg-slate-900 hover:border-green-500/50 flex justify-between items-center">
+                            <span>2. Campo Eléctrico</span> <i id="check-2" data-lucide="check" class="w-4 h-4 text-green-500 opacity-0"></i>
+                        </button>
+                        <button onclick="setPhase(3)" id="btn-phase-3" class="lab-btn w-full p-3 rounded text-left text-xs transition-all border border-slate-700 bg-slate-900 hover:border-green-500/50 flex justify-between items-center">
+                            <span>3. Molinillo (Masa)</span> <i id="check-3" data-lucide="check" class="w-4 h-4 text-green-500 opacity-0"></i>
+                        </button>
+                    </div>
+                    <div id="controls-phase-2" class="hidden bg-slate-900 p-3 rounded border border-slate-800">
+                        <label class="text-xs text-slate-400 block mb-2">Polaridad Placas (+/-)</label>
+                        <div class="flex gap-2">
+                            <button onclick="changePolarity(1)" class="flex-1 py-1 bg-slate-700 hover:bg-blue-600 rounded text-xs text-white">Normal</button>
+                            <button onclick="changePolarity(-1)" class="flex-1 py-1 bg-slate-700 hover:bg-red-600 rounded text-xs text-white">Invertida</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-3 flex flex-col gap-4">
+                    <div class="relative bg-black rounded-xl border-4 border-slate-700 shadow-2xl overflow-hidden flex-grow min-h-[300px]">
+                        <!-- Indicadores visuales explícitos -->
+                        <div class="absolute top-2 left-2 text-[10px] text-red-500 font-mono font-bold z-10 bg-black/50 px-2 rounded">CÁTODO (-)</div>
+                        <div class="absolute top-2 right-2 text-[10px] text-blue-500 font-mono font-bold z-10 bg-black/50 px-2 rounded">ÁNODO (+)</div>
+                        <canvas id="simCanvas" class="w-full h-full block"></canvas>
+                        <div id="screen-off" class="absolute inset-0 bg-black/80 flex items-center justify-center backdrop-blur-sm transition-opacity duration-300">
+                            <div class="text-center">
+                                <p class="text-slate-500 text-sm font-mono">SISTEMA EN ESPERA</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="report-panel" class="bg-slate-800 rounded-xl p-4 border-t-4 border-slate-600 transition-colors duration-300">
+                        <div class="flex justify-between items-center mb-3">
+                            <h4 class="text-sm font-bold font-mono flex items-center gap-2 text-white">
+                                <i data-lucide="clipboard-list" class="w-4 h-4"></i> INFORME: FASE <span id="phase-display">1</span>
+                            </h4>
+                            <span id="status-badge" class="text-[10px] bg-slate-700 px-2 py-1 rounded text-slate-300 uppercase font-bold">Pendiente</span>
+                        </div>
+                        <div id="question-container" class="text-sm text-slate-300">
+                            <p class="text-slate-500 italic">Enciende la fuente para comenzar la observación...</p>
+                        </div>
+                        
+                        <!-- CONCLUSIÓN FINAL -->
+                        <div id="final-conclusion-block" class="hidden mt-4 pt-4 border-t border-slate-700">
+                            <label class="block text-green-400 font-bold text-xs uppercase mb-2">Conclusión Final del Agente</label>
+                            <textarea id="final-conclusion-text" class="w-full bg-slate-900 border border-slate-600 rounded p-2 text-white text-xs h-20 focus:border-green-500 focus:outline-none" placeholder="Escribe aquí tu deducción final basada en las evidencias..."></textarea>
+                            <button onclick="showFinalReport()" class="mt-2 w-full py-2 bg-green-600 hover:bg-green-500 text-white font-bold rounded text-xs shadow-lg">GENERAR INFORME Y QR</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- MODAL QR REPORT -->
+        <div id="final-report-modal" class="hidden fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-4">
+            <div class="bg-slate-900 border-2 border-green-500 max-w-md w-full rounded-xl p-8 relative shadow-[0_0_100px_rgba(34,197,94,0.2)] text-center">
+                <button onclick="closeReport()" class="absolute top-4 right-4 text-slate-500 hover:text-white"><i data-lucide="x" class="w-6 h-6"></i></button>
+                <h2 class="text-2xl font-bold text-green-400 mb-2 tracking-wider">DATOS ENCRIPTADOS</h2>
+                <p class="text-xs text-slate-400 mb-6">Escanea para enviar al Jefe de Estudios.</p>
+                <div class="bg-white p-4 rounded-lg inline-block mb-6 shadow-xl">
+                    <div id="qrcode" class="w-[200px] h-[200px]"></div>
+                </div>
+                <div class="font-mono text-xs text-slate-500 border-t border-slate-800 pt-4 text-left">
+                    <p>Agente: <span id="qr-agent" class="text-slate-300">...</span></p>
+                    <p>Estado: <span class="text-green-400 font-bold">MISIÓN CUMPLIDA</span></p>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // --- STATE ---
+        let appState = {
+            agentName: "Desconocido",
+            isOn: false,
+            phase: 1,
+            polarity: 1,
+            fieldStrength: 0.5,
+            particles: [],
+            sparks: [],
+            wheelAngle: 0,
+            wheelSpeed: 0,
+            answers: { 1: null, 2: null, 3: null },
+            finalConclusion: "",
+            isSpeaking: false
+        };
+
+        // --- INIT ---
+        lucide.createIcons();
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // --- LOGIN ---
+        function startMission() {
+            const input = document.getElementById('agent-name-input');
+            const name = input.value.trim();
+            if (name.length > 0) {
+                appState.agentName = name;
+                document.getElementById('nav-agent-name').innerText = name;
+                document.getElementById('qr-agent').innerText = name;
+                const loginScreen = document.getElementById('login-screen');
+                loginScreen.style.transition = "opacity 0.5s ease";
+                loginScreen.style.opacity = "0";
+                setTimeout(() => {
+                    loginScreen.style.display = "none";
+                    resizeCanvas();
+                }, 500);
+            } else {
+                input.classList.add('border-red-500', 'animate-pulse');
+                setTimeout(() => input.classList.remove('border-red-500', 'animate-pulse'), 1000);
+            }
+        }
+
+        // --- TABS & AUDIO CONTROL ---
+        function switchTab(tab) {
+            if(window.speechSynthesis) window.speechSynthesis.cancel();
+            appState.isSpeaking = false;
+            updateAudioUI();
+
+            ['history', 'intro', 'lab'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`btn-${t}`);
+                if(t === tab) {
+                    btn.classList.add('bg-slate-700', 'text-white'); 
+                    if(t==='lab') btn.classList.add('bg-green-600'); 
+                } else {
+                    btn.classList.remove('bg-slate-700', 'text-white', 'bg-green-600');
+                }
+            });
+            document.getElementById(`tab-${tab}`).classList.remove('hidden');
+            if(tab === 'lab') { resizeCanvas(); updateReportUI(); }
+        }
+
+        // --- TEXT TO SPEECH ---
+        function toggleBriefing() {
+            if (!window.speechSynthesis) { alert("Tu navegador no soporta audio."); return; }
+
+            if (appState.isSpeaking) {
+                window.speechSynthesis.cancel();
+                appState.isSpeaking = false;
+            } else {
+                const text = `Atención agente ${appState.agentName}. Le describo el equipo. 
+                Tenemos un tubo de vacío. A la izquierda, marcado en ROJO, está el Cátodo, que es el polo NEGATIVO. De ahí salen los rayos.
+                A la derecha, marcado en AZUL, está el Ánodo, el polo POSITIVO, que atrae a los rayos.
+                Arriba y abajo hay placas eléctricas para desviar el haz. 
+                Recuerde: Rojo es negativo, Azul es positivo. ¿Entendido? Proceda.`;
+
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'es-ES';
+                utterance.rate = 0.9; 
+                
+                utterance.onend = () => { appState.isSpeaking = false; updateAudioUI(); };
+                window.speechSynthesis.speak(utterance);
+                appState.isSpeaking = true;
+            }
+            updateAudioUI();
+        }
+
+        function updateAudioUI() {
+            const visualizer = document.getElementById('audio-visualizer');
+            const status = document.getElementById('audio-status');
+            const btn = document.getElementById('btn-play-audio');
+
+            if (appState.isSpeaking) {
+                visualizer.classList.add('animate-sound');
+                visualizer.classList.remove('opacity-50');
+                status.innerText = "REPRODUCIENDO...";
+                status.classList.add('text-green-400');
+                btn.innerHTML = '<i data-lucide="stop-circle" class="w-5 h-5"></i> DETENER';
+                btn.classList.replace('bg-green-600', 'bg-red-600');
+                btn.classList.replace('hover:bg-green-500', 'hover:bg-red-500');
+            } else {
+                visualizer.classList.remove('animate-sound');
+                visualizer.classList.add('opacity-50');
+                status.innerText = "STANDBY";
+                status.classList.remove('text-green-400');
+                btn.innerHTML = '<i data-lucide="volume-2" class="w-5 h-5"></i> ESCUCHAR';
+                btn.classList.replace('bg-red-600', 'bg-green-600');
+                btn.classList.replace('hover:bg-red-500', 'hover:bg-green-500');
+            }
+            lucide.createIcons();
+        }
+
+        // --- LAB LOGIC ---
+        function togglePower() {
+            appState.isOn = !appState.isOn;
+            const btn = document.getElementById('btn-power');
+            const screenOff = document.getElementById('screen-off');
+            
+            if (appState.isOn) {
+                btn.innerHTML = '<i data-lucide="power-off" class="w-5 h-5"></i> APAGAR';
+                btn.classList.add('bg-red-500', 'text-white', 'shadow-[0_0_15px_#ef4444]');
+                btn.classList.remove('bg-slate-800', 'text-slate-400');
+                screenOff.classList.add('opacity-0', 'pointer-events-none');
+                updateReportUI();
+            } else {
+                btn.innerHTML = '<i data-lucide="power" class="w-5 h-5"></i> ENCENDER';
+                btn.classList.remove('bg-red-500', 'text-white', 'shadow-[0_0_15px_#ef4444]');
+                btn.classList.add('bg-slate-800', 'text-slate-400');
+                screenOff.classList.remove('opacity-0', 'pointer-events-none');
+                appState.particles = [];
+                appState.sparks = [];
+            }
+            lucide.createIcons();
+        }
+
+        function setPhase(p) {
+            appState.phase = p;
+            [1,2,3].forEach(i => {
+                const btn = document.getElementById(`btn-phase-${i}`);
+                if (i===p) btn.classList.add('border-green-500', 'bg-slate-800');
+                else btn.classList.remove('border-green-500', 'bg-slate-800');
+            });
+            const p2 = document.getElementById('controls-phase-2');
+            if(p===2) p2.classList.remove('hidden'); else p2.classList.add('hidden');
+            appState.isOn = false;
+            togglePower(); 
+            updateReportUI();
+        }
+
+        function changePolarity(val) { appState.polarity = val; }
+
+        // --- REPORT & QUESTIONS ---
+        function updateReportUI() {
+            const container = document.getElementById('question-container');
+            const phaseDisplay = document.getElementById('phase-display');
+            const statusBadge = document.getElementById('status-badge');
+            const panel = document.getElementById('report-panel');
+            const conclusionBlock = document.getElementById('final-conclusion-block');
+
+            phaseDisplay.innerText = appState.phase;
+
+            if (appState.answers[appState.phase]) {
+                statusBadge.innerText = "COMPLETADO";
+                statusBadge.className = "text-[10px] bg-green-600 px-2 py-1 rounded text-white uppercase font-bold";
+                panel.classList.replace('border-slate-600', 'border-green-500');
+                
+                container.innerHTML = `
+                    <div class="p-3 bg-green-900/20 rounded border border-green-500/30">
+                        <p class="text-green-400 font-bold text-xs">Deducción registrada:</p>
+                        <p class="text-slate-300 italic text-xs">"${appState.answers[appState.phase]}"</p>
+                    </div>
+                `;
+                
+                if(checkAllPhases()) {
+                    conclusionBlock.classList.remove('hidden');
+                }
+                return;
+            } else {
+                conclusionBlock.classList.add('hidden');
+            }
+
+            if (!appState.isOn) {
+                statusBadge.innerText = "ESPERANDO DATOS";
+                statusBadge.className = "text-[10px] bg-slate-700 px-2 py-1 rounded text-slate-300 uppercase font-bold";
+                panel.classList.replace('border-green-500', 'border-slate-600');
+                container.innerHTML = `<p class="text-slate-500 italic text-center py-4">Enciende la fuente para observar el fenómeno.</p>`;
+                return;
+            }
+
+            statusBadge.innerText = "ANÁLISIS REQUERIDO";
+            statusBadge.className = "text-[10px] bg-amber-600 px-2 py-1 rounded text-white uppercase font-bold animate-pulse";
+            
+            let html = "";
+            if (appState.phase === 1) {
+                html = `
+                    <p class="mb-2 font-bold text-white text-xs">Observa la trayectoria recta. En ausencia de fuerzas externas, ¿qué principio físico explica este movimiento?</p>
+                    <div class="space-y-2">
+                        <button onclick="submitAnswer(1, 'Refracción de la luz')" class="w-full text-left p-2 rounded bg-slate-900 hover:bg-slate-700 border border-slate-700 text-xs text-slate-300">A) Refracción de la luz en el vacío</button>
+                        <button onclick="submitAnswer(1, 'Principio de Inercia (Newton)')" class="w-full text-left p-2 rounded bg-slate-900 hover:bg-slate-700 border border-slate-700 text-xs text-slate-300">B) Primera Ley de Newton (Inercia)</button>
+                    </div>
+                `;
+            } else if (appState.phase === 2) {
+                html = `
+                    <p class="mb-2 font-bold text-white text-xs">El haz se curva hacia la placa positiva (Azul). Según la Ley de Coulomb (cargas opuestas se atraen), ¿qué carga tiene el haz?</p>
+                    <div class="space-y-2">
+                        <button onclick="submitAnswer(2, 'Positiva (+)')" class="w-full text-left p-2 rounded bg-slate-900 hover:bg-slate-700 border border-slate-700 text-xs text-slate-300">A) Positiva (+)</button>
+                        <button onclick="submitAnswer(2, 'Negativa (-)')" class="w-full text-left p-2 rounded bg-slate-900 hover:bg-slate-700 border border-slate-700 text-xs text-slate-300">B) Negativa (-)</button>
+                    </div>
+                `;
+            } else if (appState.phase === 3) {
+                html = `
+                    <p class="mb-2 font-bold text-white text-xs">El molinillo gira por impacto mecánico. ¿Qué magnitud física, propia de la materia, se está transfiriendo a las aspas?</p>
+                    <div class="space-y-2">
+                        <button onclick="submitAnswer(3, 'Solo Energía Térmica')" class="w-full text-left p-2 rounded bg-slate-900 hover:bg-slate-700 border border-slate-700 text-xs text-slate-300">A) Solo Energía Térmica</button>
+                        <button onclick="submitAnswer(3, 'Momento Lineal (p=m·v)')" class="w-full text-left p-2 rounded bg-slate-900 hover:bg-slate-700 border border-slate-700 text-xs text-slate-300">B) Momento Lineal (implica masa)</button>
+                    </div>
+                `;
+            }
+            container.innerHTML = html;
+        }
+
+        function submitAnswer(phase, val) {
+            appState.answers[phase] = val;
+            document.getElementById(`check-${phase}`).classList.remove('opacity-0');
+            updateReportUI();
+        }
+
+        function checkAllPhases() {
+            return appState.answers[1] && appState.answers[2] && appState.answers[3];
+        }
+
+        function showFinalReport() {
+            const finalTxT = document.getElementById('final-conclusion-text').value;
+            if(finalTxT.length < 5) {
+                alert("Agente, debe escribir una conclusión válida antes de firmar el informe.");
+                return;
+            }
+            appState.finalConclusion = finalTxT;
+            
+            document.getElementById('final-report-modal').classList.remove('hidden');
+            generateQR();
+        }
+
+        function closeReport() {
+            document.getElementById('final-report-modal').classList.add('hidden');
+        }
+
+        function generateQR() {
+            document.getElementById("qrcode").innerHTML = "";
+            
+            // 1. LIMPIEZA Y COMPRESIÓN
+            const agent = (appState.agentName || "Anon").substring(0, 10).replace(/[^a-zA-Z0-9 ]/g, "");
+            
+            // 2. CODIFICACIÓN A/B
+            const getCode = (ans) => {
+                if(!ans) return "X";
+                if(ans.includes("Inercia") || ans.includes("Negativa") || ans.includes("Momento")) return "B";
+                return "A";
+            };
+
+            const a1 = getCode(appState.answers[1]);
+            const a2 = getCode(appState.answers[2]);
+            const a3 = getCode(appState.answers[3]);
+
+            // 3. LIMPIEZA DE CONCLUSIÓN
+            const concl = (appState.finalConclusion || "")
+                .replace(/[^a-zA-Z0-9 .,?!]/g, " ")
+                .replace(/\s+/g, " ")
+                .substring(0, 60);
+
+            // FORMATO FINAL: CSI|N:Nombre|1:A|2:B|3:B|C:Texto
+            const textData = `CSI|N:${agent}|1:${a1}|2:${a2}|3:${a3}|C:${concl}`;
+            
+            try {
+                new QRCode(document.getElementById("qrcode"), {
+                    text: textData,
+                    width: 200,
+                    height: 200,
+                    colorDark : "#000000",
+                    colorLight : "#ffffff",
+                    correctLevel : QRCode.CorrectLevel.L
+                });
+            } catch(e) {
+                console.error(e);
+                document.getElementById("qrcode").innerText = "Error al generar QR.";
+            }
+        }
+
+        // --- PHYSICS ENGINE ---
+        class Spark {
+            constructor(x,y){this.x=x;this.y=y;this.vx=(Math.random()-0.5)*4;this.vy=(Math.random()-0.5)*4;this.life=1;this.color=Math.random()>0.5?'#fbbf24':'#fff';}
+            update(){this.x+=this.vx;this.y+=this.vy;this.life-=0.05;}
+            draw(ctx){ctx.globalAlpha=this.life;ctx.fillStyle=this.color;ctx.beginPath();ctx.arc(this.x,this.y,1.5,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
+        }
+        class Particle {
+            constructor(w,h){this.reset(w,h);}
+            reset(w,h){this.x=50;this.y=h/2+(Math.random()-0.5)*5;this.vx=5+Math.random()*2;this.vy=0;this.life=1;this.history=[];}
+            update(w,h){
+                this.history.push({x:this.x,y:this.y});if(this.history.length>10)this.history.shift();
+                this.x+=this.vx;this.y+=this.vy;this.life-=0.005;
+                
+                // FASE 2
+                if(appState.phase===2 && this.x>w*0.3 && this.x<w*0.7) this.vy += -0.15 * appState.polarity;
+                
+                // FASE 3
+                if(appState.phase===3 && this.x>w/2-20 && this.x<w/2+20 && Math.abs(this.y-h/2)<30){
+                    appState.wheelSpeed=Math.min(appState.wheelSpeed+0.002,0.2);this.life=0;
+                    for(let k=0;k<2;k++)appState.sparks.push(new Spark(this.x,this.y));
+                }
+
+                // LÍMITES DEL TUBO
+                if(this.y < h/2 - 55) this.vy += 0.5;
+                if(this.y > h/2 + 55) this.vy -= 0.5;
+
+                if(this.x>w||this.y<0||this.y>h||this.life<=0)this.reset(w,h);
+            }
+            draw(ctx){
+                if(this.life<=0)return;
+                ctx.strokeStyle=`rgba(74,222,128,${this.life*0.5})`;ctx.beginPath();
+                if(this.history.length){ctx.moveTo(this.history[0].x,this.history[0].y);for(let p of this.history)ctx.lineTo(p.x,p.y);}
+                ctx.stroke();ctx.fillStyle=`rgba(187,247,208,${this.life})`;
+                ctx.beginPath();ctx.arc(this.x,this.y,2,0,Math.PI*2);ctx.fill();
+            }
+        }
+
+        function resizeCanvas(){const c=canvas.parentElement;canvas.width=c.clientWidth;canvas.height=c.clientHeight;}
+        window.addEventListener('resize',resizeCanvas);
+        for(let i=0;i<50;i++) appState.particles.push(new Particle(canvas.width,canvas.height));
+
+        function animate(){
+            const w=canvas.width, h=canvas.height; ctx.clearRect(0,0,w,h);
+            
+            // TUBO (Mejorado)
+            ctx.shadowBlur = 10; 
+            ctx.shadowColor = "rgba(255,255,255,0.2)";
+            ctx.strokeStyle='rgba(255,255,255,0.3)'; 
+            ctx.lineWidth=4;
+            ctx.beginPath();
+            ctx.moveTo(40,h/2-60);ctx.lineTo(w-60,h/2-60);ctx.bezierCurveTo(w,h/2-60,w,h/2+60,w-60,h/2+60);
+            ctx.lineTo(40,h/2+60);ctx.bezierCurveTo(0,h/2+60,0,h/2-60,40,h/2-60);
+            ctx.stroke();
+            ctx.shadowBlur = 0; 
+
+            // Reflejos
+            ctx.strokeStyle='rgba(255,255,255,0.1)';
+            ctx.beginPath(); ctx.moveTo(60, h/2-40); ctx.lineTo(w-80, h/2-40); ctx.stroke();
+
+            // Cátodo (ROJO)
+            ctx.fillStyle='#ef4444'; ctx.fillRect(20,h/2-25,10,50); 
+            // Ánodo (AZUL)
+            ctx.fillStyle='#3b82f6'; ctx.fillRect(w-40,h/2-35,10,70);
+            
+            if(appState.phase===2){
+                const pw=w*0.4, px=w/2-pw/2;
+                ctx.fillStyle=appState.polarity===1?'#3b82f6':'#ef4444';ctx.fillRect(px,h/2-80,pw,4);
+                ctx.fillStyle=appState.polarity===1?'#ef4444':'#3b82f6';ctx.fillRect(px,h/2+80,pw,4);
+            }
+            if(appState.phase===3){
+                ctx.save();ctx.translate(w/2,h/2);appState.wheelAngle+=appState.wheelSpeed;appState.wheelSpeed*=0.98;
+                ctx.rotate(appState.wheelAngle);ctx.fillStyle='#fbbf24';ctx.fillRect(-20,-4,40,8);ctx.fillRect(-4,-20,8,40);
+                ctx.restore();ctx.fillStyle='#475569';ctx.fillRect(w/2-20,h/2+22,40,2);
+            }
+            if(appState.isOn){
+                appState.particles.forEach(p=>{p.update(w,h);p.draw(ctx)});
+                appState.sparks=appState.sparks.filter(s=>s.life>0);appState.sparks.forEach(s=>{s.update();s.draw(ctx)});
+            } else {
+                appState.wheelSpeed*=0.95;
+                if(appState.phase===3&&appState.wheelSpeed>0.001){
+                    appState.wheelAngle+=appState.wheelSpeed;ctx.save();ctx.translate(w/2,h/2);ctx.rotate(appState.wheelAngle);
+                    ctx.fillStyle='#fbbf24';ctx.fillRect(-20,-4,40,8);ctx.fillRect(-4,-20,8,40);ctx.restore();
+                }
+            }
+            requestAnimationFrame(animate);
+        }
+
+        switchTab('history');
+        setTimeout(resizeCanvas, 100);
+        animate();
+
+    </script>
+</body>
+</html>
